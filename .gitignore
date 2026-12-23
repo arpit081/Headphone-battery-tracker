@@ -1,0 +1,23 @@
+*.iml
+.gradle
+/local.properties
+.DS_Store
+/build
+/captures
+.externalNativeBuild
+.cxx
+local.properties
+
+# Kotlin compiler caches
+.kotlin
+# Built apps (share APKs directly, don't commit them)
+*.apk
+*.aab
+/app/release
+
+# IDE settings
+/.idea/
+
+# Product photos are for personal testing only; the app falls back to its own drawing
+/photos/
+/app/src/main/assets/headphones/

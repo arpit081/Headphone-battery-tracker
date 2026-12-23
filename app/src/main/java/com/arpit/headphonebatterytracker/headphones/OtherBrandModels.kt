@@ -1,0 +1,300 @@
+package com.arpit.headphonebatterytracker.headphones
+
+import com.arpit.headphonebatterytracker.link.LinkKind
+
+/*
+ * Published battery claims for popular models of other brands, researched in December 2026.
+ * Columns: brand, model, hours with ANC on, hours with ANC off (or the only published figure),
+ * total with charging case (earbuds only; ANC off when both exist), source, Bluetooth names.
+ * Earbud hours are for the earbuds alone. null = not published or not confirmed (see missingdata.md).
+ */
+
+private fun claim(
+    brand: String, name: String, anc: Double?, normal: Double?, withCase: Double?, source: String,
+    names: Array<out String>, illustration: Illustration,
+): HeadphoneModel {
+    // realme, OPPO and OnePlus earbuds share a live link; every other brand uses Android's battery value.
+    val link = LinkKind.OPO.takeIf { illustration == Illustration.EARBUDS && brand in setOf("realme", "OPPO", "OnePlus") }
+    return HeadphoneModel(
+        id = "$brand $name".lowercase(java.util.Locale.ROOT).replace(' ', '_'),
+        displayName = "$brand $name",
+        brand = brand,
+        nameMatches = names.toList(),
+        claimedHours = buildMap {
+            if (anc != null) put(TrackingMode.ANC, anc)
+            if (normal != null) put(TrackingMode.NORMAL, normal)
+        },
+        claimSource = source,
+        claimedHoursWithCase = withCase,
+        liveLink = link,
+        support = if (link != null) SupportStatus.EXPECTED else SupportStatus.UNKNOWN,
+        illustration = illustration,
+    )
+}
+
+private fun earbuds(brand: String, name: String, anc: Double?, normal: Double?, withCase: Double?, source: String, vararg names: String) =
+    claim(brand, name, anc, normal, withCase, source, names, Illustration.EARBUDS)
+
+private fun overEar(brand: String, name: String, anc: Double?, normal: Double?, source: String, vararg names: String) =
+    claim(brand, name, anc, normal, null, source, names, Illustration.OVER_EAR)
+
+private fun neckband(brand: String, name: String, anc: Double?, normal: Double?, source: String, vararg names: String) =
+    claim(brand, name, anc, normal, null, source, names, Illustration.GENERIC)
+
+internal val OTHER_BRAND_MODELS: List<HeadphoneModel> = listOf(
+    // Apple
+    overEar("Apple", "AirPods Max", 20.0, null, "https://www.apple.com/eg/airpods-3rd-generation/compare/", "AirPods Max"),
+    // Beats
+    overEar("Beats", "Beats 360", 32.0, 32.0, "https://www.beatsbydre.com/company/press/beats-360", "Beats 360"),
+    overEar("Beats", "Studio Pro", 24.0, 40.0, "https://www.beatsbydre.com/support/headphones/studio-pro", "Beats Studio Pro"),
+    overEar("Beats", "Solo 4", null, 50.0, "https://support.apple.com/guide/beats/about-charging-and-playback-time-devc8a939c17/web", "Beats Solo 4"),
+    earbuds("Beats", "Powerbeats Pro 2", 8.0, 10.0, 45.0, "https://www.businesswire.com/news/home/20250211896520/en/Beats-introduces-Powerbeats-Pro-2-and-brings-Heart-Rate-Monitoring-for-workouts-to-its-bestselling-fitness-earphones1", "Powerbeats Pro 2"),
+    earbuds("Beats", "Powerbeats Fit", 6.0, 7.0, 30.0, "https://www.businesswire.com/news/home/20250930660248/en", "Powerbeats Fit"),
+    earbuds("Beats", "Fit Pro", 6.0, 7.0, 30.0, "https://www.businesswire.com/news/home/20211101005219/en", "Beats Fit Pro"),
+    earbuds("Beats", "Studio Buds +", 6.0, 9.0, 36.0, "https://www.beatsbydre.com/earbuds/studio-buds-plus-wireless-noise-cancelling", "Beats Studio Buds +", "Beats Studio Buds+"),
+    earbuds("Beats", "Studio Buds", 5.0, 8.0, 24.0, "https://www.businesswire.com/news/home/20210614005146/en/Introducing-Beats-Studio-Buds-Booming-Sound-in-a-Tiny-Package", "Beats Studio Buds"),
+    earbuds("Beats", "Solo Buds", null, 18.0, null, "https://support.apple.com/guide/beats/about-charging-and-playback-time-devc8a939c17/web", "Beats Solo Buds"),
+    neckband("Beats", "Flex", null, 12.0, "https://support.apple.com/en-eg/guide/beats/devc8a939c17/web", "Beats Flex"),
+    // Samsung
+    earbuds("Samsung", "Galaxy Buds4 Pro", 6.0, 7.0, 30.0, "https://www.samsung.com/nz/news/local/samsung-unveils-all-new-galaxy-buds4-series-with-ultimate-sound/", "Galaxy Buds4 Pro"),
+    earbuds("Samsung", "Galaxy Buds4", 5.0, 6.0, 30.0, "https://www.samsung.com/nz/news/local/samsung-unveils-all-new-galaxy-buds4-series-with-ultimate-sound/", "Galaxy Buds4"),
+    earbuds("Samsung", "Galaxy Buds On", null, 9.5, 38.0, "https://www.samsungmobilepress.com/articles/galaxy-buds-on-comfortable-open-ear-listening-us", "Galaxy Buds On"),
+    earbuds("Samsung", "Galaxy Buds3 Pro", 6.0, 7.0, 30.0, "https://www.samsung.com/uk/support/mobile-devices/what-are-the-differences-between-the-galaxy-buds4-pro-buds4-and-galaxy-buds3-pro-buds3/", "Galaxy Buds3 Pro"),
+    earbuds("Samsung", "Galaxy Buds3", 5.0, 6.0, 30.0, "https://www.samsung.com/uk/support/mobile-devices/what-are-the-differences-between-the-galaxy-buds4-pro-buds4-and-galaxy-buds3-pro-buds3/", "Galaxy Buds3"),
+    earbuds("Samsung", "Galaxy Buds3 FE", 6.0, 8.5, 30.0, "https://news.samsung.com/global/samsung-introduces-galaxy-buds3-fe-with-iconic-design-enhanced-sound-and-galaxy-ai-integration", "Galaxy Buds3 FE"),
+    earbuds("Samsung", "Galaxy Buds2 Pro", 5.0, 8.0, 29.0, "https://www.samsungmobilepress.com/media-assets/galaxy-buds2-pro?tab=specs", "Galaxy Buds2 Pro"),
+    earbuds("Samsung", "Galaxy Buds2", 5.0, 7.5, 29.0, "https://www.samsungmobilepress.com/media-assets/galaxy_buds2?tab=specs", "Galaxy Buds2"),
+    earbuds("Samsung", "Galaxy Buds FE", 6.0, 8.5, 30.0, "https://www.samsung.com/africa_en/audio-sound/galaxy-buds/galaxy-buds-fe-graphite-sm-r400nzaaxfa/", "Galaxy Buds FE"),
+    earbuds("Samsung", "Galaxy Buds Core", null, null, 35.0, "https://www.samsung.com/in/audio-sound/galaxy-buds/galaxy-buds-core-black-sm-r410nzkainu/", "Galaxy Buds Core"),
+    // Google
+    earbuds("Google", "Pixel Buds Pro 2", 8.0, 12.0, 48.0, "https://support.google.com/googlepixelbuds/answer/7544332?hl=en", "Pixel Buds Pro 2"),
+    earbuds("Google", "Pixel Buds 2a", 7.0, 10.0, 27.0, "https://support.google.com/googlepixelbuds/answer/7544332?hl=en", "Pixel Buds 2a"),
+    earbuds("Google", "Pixel Buds Pro", 7.0, 11.0, 31.0, "https://support.google.com/googlepixelbuds/answer/7544332?hl=en", "Pixel Buds Pro"),
+    earbuds("Google", "Pixel Buds A-Series", null, 5.0, 24.0, "https://support.google.com/googlepixelbuds/answer/7544332?hl=en", "Pixel Buds A-Series"),
+    // Nothing
+    overEar("Nothing", "Headphone (1)", 35.0, 80.0, "https://us.nothing.tech/products/headphone-1", "Nothing Headphone (1)"),
+    overEar("Nothing", "Headphone (a)", 75.0, 135.0, "https://support.nothing.tech/hc/en-us/articles/44185999264529-What-s-the-battery-life-on-Headphone-a", "Nothing Headphone (a)"),
+    earbuds("Nothing", "Ear (3)", 5.5, 10.0, 38.0, "https://support.nothing.tech/hc/en-us/articles/38937923083537-What-s-the-battery-life-of-Ear-3", "Nothing Ear (3)"),
+    earbuds("Nothing", "Ear (3a)", 6.0, 10.0, 42.0, "https://us.nothing.tech/products/ear-3a", "Nothing Ear (3a)"),
+    earbuds("Nothing", "Ear", 5.2, 8.5, 40.5, "https://us.nothing.tech/products/ear", "Nothing Ear"),
+    earbuds("Nothing", "Ear (a)", 5.5, 9.5, 42.5, "https://support.nothing.tech/hc/en-us/articles/23726182764305-What-is-the-battery-life-of-Ear-a", "Nothing Ear (a)"),
+    earbuds("Nothing", "Ear (open)", null, 8.0, 30.0, "https://support.nothing.tech/hc/en-us/articles/28228798294033-What-s-the-battery-life-of-Ear-open", "Nothing Ear (open)"),
+    // CMF
+    overEar("CMF", "Headphone Pro", 50.0, 100.0, "https://support.nothing.tech/hc/en-us/articles/38910279111569-What-s-the-battery-life-of-CMF-Headphone-Pro", "CMF Headphone Pro"),
+    earbuds("CMF", "Buds Pro 2", 6.5, 11.0, 43.0, "https://us.nothing.tech/products/cmf-buds-pro-2", "CMF Buds Pro 2"),
+    earbuds("CMF", "Buds 2 Plus", 7.5, 14.0, 61.5, "https://support.nothing.tech/hc/en-us/articles/34007451479697-What-s-the-battery-life-of-CMF-Buds-2-Plus", "CMF Buds 2 Plus"),
+    earbuds("CMF", "Buds 2", 7.5, 13.5, 55.0, "https://checkout-eu.nothing.tech/products/cmf-buds-2", "CMF Buds 2"),
+    earbuds("CMF", "Buds 2a", 5.0, 8.0, 35.5, "https://support.nothing.tech/hc/en-us/articles/34007629838737-What-s-the-battery-life-of-CMF-Buds-2a", "CMF Buds 2a"),
+    earbuds("CMF", "Buds Neo", 8.0, 11.0, 52.0, "https://m.gsmarena.com/cmf_buds_neo_goes_official_with_anc_and_up_to_52_hour_total_battery_life-news-74263.php", "CMF Buds Neo"),
+    earbuds("CMF", "Clip Pro", null, 10.0, 32.5, "https://us.nothing.tech/products/cmf-clip-pro", "CMF Clip Pro"),
+    // Sennheiser
+    overEar("Sennheiser", "MOMENTUM 5 Wireless", 57.0, null, "https://support.sennheiser-hearing.com/hc/en-gb/articles/37791265620253-MOMENTUM-5-Wireless-Specifications", "MOMENTUM 5"),
+    overEar("Sennheiser", "MOMENTUM 4 Wireless", 60.0, null, "https://support.sennheiser-hearing.com/hc/en-sg/articles/37791406604189-MOMENTUM-4-Wireless-Specifications", "MOMENTUM 4"),
+    overEar("Sennheiser", "HDB 630", 60.0, null, "https://us.sennheiser-hearing.com/products/hdb-630", "HDB 630"),
+    overEar("Sennheiser", "ACCENTUM Plus Wireless", null, 50.0, "https://us.sennheiser-hearing.com/products/accentum-plus", "ACCENTUM Plus"),
+    overEar("Sennheiser", "ACCENTUM Wireless", 50.0, null, "https://us.sennheiser-hearing.com/products/accentum-wireless", "ACCENTUM Wireless"),
+    earbuds("Sennheiser", "MOMENTUM True Wireless 5", 6.0, 12.0, 40.0, "https://www.head-fi.org/threads/momentum-true-wireless-5-everything-you-need-to-know.981182/", "MOMENTUM TW 5", "MOMENTUM True Wireless 5"),
+    earbuds("Sennheiser", "MOMENTUM True Wireless 4", 7.0, 7.5, 30.0, "https://support.sennheiser-hearing.com/hc/en-us/articles/37818069144221-MOMENTUM-True-Wireless-4-Specifications", "MOMENTUM TW 4", "MOMENTUM True Wireless 4"),
+    earbuds("Sennheiser", "MOMENTUM True Wireless 3", null, 7.0, 28.0, "https://global.sennheiser-hearing.com/products/momentum-true-wireless-3", "MOMENTUM TW 3", "MOMENTUM True Wireless 3"),
+    earbuds("Sennheiser", "ACCENTUM True Wireless", 6.0, 8.0, 28.0, "https://eu.sennheiser-hearing.com/collections/wireless-headphones/products/accentum-true-wireless", "ACCENTUM True Wireless", "ACCENTUM TW"),
+    earbuds("Sennheiser", "MOMENTUM Sport", null, 6.0, 24.0, "https://newsroom.sennheiser.com/sennheiser-triples-down-at-ces-24", "MOMENTUM Sport"),
+    earbuds("Sennheiser", "CX Plus True Wireless", null, 8.0, 24.0, "https://eu.sennheiser-hearing.com/en-de/products/cx-plus-true-wireless-refurbished", "CX Plus"),
+    // Jabra
+    earbuds("Jabra", "Elite 10 Gen 2", 6.0, 8.0, 36.0, "https://www.jabra.com/about/news-and-press-releases/2024-jabra-unveils-second-generation-of-elite-8-active-and-elite-10", "Jabra Elite 10 Gen 2"),
+    earbuds("Jabra", "Elite 10", 6.0, 8.0, 36.0, "https://www.jabra.com/_/media/Jabra_VXi_Product-Documentation/Jabra-Elite-10/Technical-specifications/RevA/EN-Jabra-Elite-10-Tech-Specs-A4-Web-160823.pdf", "Jabra Elite 10"),
+    earbuds("Jabra", "Elite 8 Active Gen 2", 8.0, 14.0, 56.0, "https://www.jabra.com/about/news-and-press-releases/2024-jabra-unveils-second-generation-of-elite-8-active-and-elite-10", "Jabra Elite 8 Active Gen 2"),
+    earbuds("Jabra", "Elite 8 Active", 8.0, 14.0, 56.0, "https://www.jabra.com/en-emea/refurbished-products/bluetooth-headsets/jabra-elite-8-active", "Jabra Elite 8 Active"),
+    earbuds("Jabra", "Elite 7 Pro", 9.0, 11.0, 42.0, "https://www.jabra.com/_/media/Jabra_VXi_Product-Documentation/Jabra-Elite-7-Pro/User-Manuals/RevA/Jabra-Elite7-Pro-User-Manual_EN_English_RevA.pdf", "Jabra Elite 7 Pro"),
+    earbuds("Jabra", "Elite 7 Active", 9.0, 11.0, 42.0, "https://www.jabra.com/_/media/Jabra_VXi_Product-Documentation/Jabra-Elite-7-Active/User-Manuals/RevA/Jabra-Elite7-Active-User-Manual_EN_English_RevA.pdf", "Jabra Elite 7 Active"),
+    earbuds("Jabra", "Elite 5", 7.0, 9.0, 36.0, "https://www.laptopmag.com/reviews/jabra-elite-5", "Jabra Elite 5"),
+    earbuds("Jabra", "Elite 4 Active", null, 7.0, 28.0, "https://www.jabra.com/_/media/Jabra_VXi_Product-Documentation/Jabra-Elite-4-Active/User-Manuals/RevD/Jabra-Elite-4-Active-User-Manual_EN_English_RevD.pdf", "Jabra Elite 4 Active"),
+    earbuds("Jabra", "Elite 4", 5.5, 7.0, 28.0, "https://www.jabra.com/_/media/Jabra_VXi_Product-Documentation/Jabra-Elite-4/Datasheets/RevA/Jabra-Elite-4-Data-Sheet-A4-Web-310123.pdf", "Jabra Elite 4"),
+    earbuds("Jabra", "Elite 3", null, 7.0, 28.0, "https://www.trustedreviews.com/explainer/jabra-elite-wireless-earbud-range-4161044", "Jabra Elite 3"),
+    earbuds("Jabra", "Elite 85t", 5.5, 7.0, 31.0, "https://www.jabra.com/_/media/Jabra_VXi_Product-Documentation/Jabra-Elite-85t/Standard/Technical-specifications/RevD/Jabra-Elite-85t-Tech-sheet-A4-EN-Web-310321.pdf", "Jabra Elite 85t"),
+    overEar("Jabra", "Elite 85h", 36.0, 41.0, "https://www.jabra.com/_/media/Jabra_VXi_Product-Documentation/Jabra-Elite-85h/Technical-specifications/RevE/Jabra-Elite-85h-Techsheet-A4-WEB.pdf", "Jabra Elite 85h"),
+    // Marshall
+    overEar("Marshall", "Monitor III A.N.C.", 70.0, 100.0, "https://www.marshall.com/us/en/product/monitor-iii-anc?pid=1009163", "MONITOR III", "MONITOR III A.N.C.", "MONITOR III ANC"),
+    overEar("Marshall", "Monitor II A.N.C.", 30.0, 45.0, "https://www.marshallheadphones.com/us/en/monitor-ii-anc.html", "MONITOR II A.N.C."),
+    overEar("Marshall", "Milton A.N.C.", 50.0, 80.0, "https://www.marshall.com/us/en/product/milton-anc?pid=1009113", "MILTON A.N.C."),
+    overEar("Marshall", "Major V", null, 100.0, "https://www.marshall.com/us/en/product/major-v?pid=1006832", "MAJOR V"),
+    overEar("Marshall", "Major IV", null, 80.0, "https://www.marshall.com/us/en/product/major-iv?pid=1005773", "MAJOR IV"),
+    earbuds("Marshall", "Motif II A.N.C.", 6.0, 9.0, 43.0, "https://www.marshall.com/us/en/product/motif-ii-anc?pid=1006450", "MOTIF II A.N.C.", "MOTIF II", "MOTIF II ANC"),
+    earbuds("Marshall", "Motif A.N.C.", 4.5, 6.0, 26.0, "https://mightygadget.com/marshall-motif-ii-a-n-c-earbuds-review/", "MOTIF A.N.C."),
+    earbuds("Marshall", "Minor IV", null, 7.0, 30.0, "https://www.marshall.com/us/en/product/minor-iv", "MINOR IV"),
+    earbuds("Marshall", "Minor III", null, 5.0, 25.0, "https://www.slashgear.com/marshall-motif-anc-and-minor-iii-ramp-up-the-wireless-earbud-game-15691006/", "MINOR III"),
+    // boAt
+    earbuds("boAt", "Airdopes 141", null, 6.0, 42.0, "https://support.boat-lifestyle.com/articles/airdopes-true-wireless/airdopes-141/620ea93634563f6c3d77d5a6", "Airdopes 141"),
+    earbuds("boAt", "Airdopes 141 ANC", 5.0, 6.0, 42.0, "https://support.boat-lifestyle.com/articles/airdopes-true-wireless/airdopes-141-anc/6569a06b495f94594b9ab5c0", "Airdopes 141 ANC"),
+    earbuds("boAt", "Airdopes 161", null, 6.0, null, "https://support.boat-lifestyle.com/articles/airdopes-true-wireless/airdopes-161/64fdd6d790fbfc1b93ca0d79", "Airdopes 161"),
+    earbuds("boAt", "Airdopes 161 ANC", 5.0, 6.0, 50.0, "https://support.boat-lifestyle.com/articles/airdopes-true-wireless/airdopes-161-anc/65f43591670fef23baa516ae", "Airdopes 161 ANC"),
+    earbuds("boAt", "Airdopes Atom 81", null, 10.0, 50.0, "https://manuals.plus/m/837c5936a6154b69d9c7b2ea88b2ce19dc53bcb681ab50071744424ce7db8941", "Airdopes Atom 81"),
+    earbuds("boAt", "Airdopes 311 Pro", null, null, 50.0, "https://www.boat-lifestyle.com/products/airdopes-311-pro-wireless-earbuds", "Airdopes 311 Pro"),
+    earbuds("boAt", "Airdopes Prime 701 ANC", null, null, 50.0, "https://www.boat-lifestyle.com/products/airdopes-prime-701-anc-wireless-earbuds", "Airdopes Prime 701", "Airdopes Prime 701 ANC"),
+    earbuds("boAt", "Nirvana Ion", null, 24.0, 120.0, "https://www.boat-lifestyle.com/products/nirvana-ion-bluetooth-wireless-earbuds", "Nirvana Ion"),
+    earbuds("boAt", "Nirvana Ion ANC", null, 24.0, 120.0, "https://www.boat-lifestyle.com/products/nirvana-ion-anc-earbuds", "Nirvana Ion ANC"),
+    earbuds("boAt", "Nirvana Ivy", 7.0, 11.0, 50.0, "https://www.fonearena.com/blog/433737/boat-nirvana-ivy-price-features.html", "Nirvana Ivy"),
+    earbuds("boAt", "Nirvana Space", null, null, 100.0, "https://support.boat-lifestyle.com/articles/airdopes-true-wireless/nirvana-space/673265242c769d5bc7b5e86c", "Nirvana Space"),
+    earbuds("boAt", "Nirvana Crown", null, null, 40.0, "https://support.boat-lifestyle.com/articles/airdopes-true-wireless/nirvana-crown/6965a711c1583f1b8c66759b", "Nirvana Crown"),
+    earbuds("boAt", "Nirvana Zenith", null, null, 50.0, "https://www.boat-lifestyle.com/products/nirvana-zenith-anc-earbuds", "Nirvana Zenith"),
+    overEar("boAt", "Nirvana Eutopia", null, 20.0, "https://www.boat-lifestyle.com/products/nirvana-eutopia-headphone", "Nirvana Eutopia", "Nirvanaa Eutopia"),
+    overEar("boAt", "Nirvana Eutopia 2 ANC", 50.0, 80.0, "https://www.gizmochina.com/2026/07/23/boat-nirvana-eutopia-2-anc-headphones-launched-specs-price/", "Nirvana Eutopia 2", "Nirvana Eutopia 2 ANC"),
+    overEar("boAt", "Nirvana 751 ANC", 54.0, 65.0, "https://support.boat-lifestyle.com/articles/rockerz-wireless/nirvanaa-751-anc/628f1c0401ef644b8d137bed", "Nirvana 751", "Nirvanaa 751", "Nirvana 751 ANC", "Nirvanaa 751 ANC"),
+    overEar("boAt", "Rockerz 450", null, 15.0, "https://www.boat-lifestyle.com/products/rockerz-450", "Rockerz 450"),
+    overEar("boAt", "Rockerz 450 Pro", null, 70.0, "https://www.boat-lifestyle.com/products/rockerz-450-pro", "Rockerz 450 Pro"),
+    overEar("boAt", "Rockerz Plus 450 ANC", 57.0, 80.0, "https://www.boat-lifestyle.com/products/boat-rockerz-plus-450-anc", "Rockerz Plus 450", "Rockerz Plus 450 ANC"),
+    overEar("boAt", "Rockerz 550", null, 20.0, "https://support.boat-lifestyle.com/articles/rockerz-wireless/rockerz-550/621cdae02b115f64864d7eea", "Rockerz 550"),
+    overEar("boAt", "Rockerz 551 ANC", null, 100.0, "https://support.boat-lifestyle.com/articles/rockerz-wireless/rockerz-551-anc/6603bb4e28b2c87c88c996f4", "Rockerz 551", "Rockerz 551 ANC"),
+    neckband("boAt", "Rockerz 255 Pro+", null, 60.0, "https://www.boat-lifestyle.com/products/boat-rockerz-255-pro-plus", "Rockerz 255 Pro+"),
+    neckband("boAt", "Rockerz 330 Pro", null, 60.0, "https://www.boat-lifestyle.com/products/boat-rockerz-330-pro", "Rockerz 330 Pro"),
+    neckband("boAt", "Rockerz 255 ANC", null, 100.0, "https://www.boat-lifestyle.com/products/rockerz-255-anc-earphone", "Rockerz 255 ANC"),
+    // JBL
+    overEar("JBL", "Tune 780NC", 50.0, 76.0, "https://global.jbl.com/headphones/TUNE780NC.html", "JBL Tune 780NC", "JBL Tune780NC"),
+    overEar("JBL", "Tune 680NC", 50.0, 76.0, "https://www.jbl.com/TUNE680NC.html", "JBL Tune 680NC", "JBL Tune680NC"),
+    overEar("JBL", "Tune 770NC", 44.0, 70.0, "https://in.jbl.com/on/demandware.static/-/Sites-masterCatalog_Harman/default/dw84f6db2c/pdfs/JBL%20Tune%20770NC_Specsheet_EN.pdf", "JBL Tune 770NC", "JBL Tune770NC"),
+    overEar("JBL", "Tune 760NC", 35.0, 50.0, "https://manuals.plus/asin/B094YTN8JV", "JBL Tune 760NC", "JBL Tune760NC"),
+    overEar("JBL", "Tune 730BT", null, 76.0, "https://www.amazon.com/JBL-Tune-730BT-Wireless-Headphones/dp/B0GMTNSFR3", "JBL Tune 730BT", "JBL Tune730BT"),
+    overEar("JBL", "Tune 720BT", null, 76.0, "https://www.jbl.com/TUNE720BT.html", "JBL Tune 720BT", "JBL Tune720BT"),
+    overEar("JBL", "Tune 530BT", null, 76.0, "https://www.jbl.com/TUNE530BT.html", "JBL Tune 530BT", "JBL Tune530BT"),
+    overEar("JBL", "Tune 520BT", null, 57.0, "https://www.jbl.com/on/demandware.static/-/Sites-masterCatalog_Harman/default/dw68159b22/pdfs/JBL%20Tune%20520BT_%20Specsheet_EN.pdf", "JBL Tune 520BT", "JBL Tune520BT"),
+    overEar("JBL", "Tune 510BT", null, 40.0, "https://krisp.ai/headset-comparison/jbl-tune-510bt-vs-jbl-tune-760nc/", "JBL Tune 510BT", "JBL Tune510BT"),
+    overEar("JBL", "Live 780NC", 50.0, 80.0, "https://www.jbl.com/LIVE780NC.html", "JBL Live 780NC", "JBL Live780NC"),
+    overEar("JBL", "Live 680NC", 50.0, 80.0, "https://www.engadget.com/audio/headphones/jbl-live-780nc-and-680nc-review-great-leaps-greater-missteps-120000508.html", "JBL Live 680NC", "JBL Live680NC"),
+    overEar("JBL", "Live 770NC", 50.0, 65.0, "https://support.jbl.com/on/demandware.static/-/Sites-masterCatalog_Harman/default/dw35413d71/pdfs/JBL%20LIVE%20770NC_Specsheet_EN.pdf", "JBL Live 770NC", "JBL Live770NC"),
+    overEar("JBL", "Live 670NC", 50.0, 65.0, "https://www.jbl.com/on/demandware.static/-/Sites-masterCatalog_Harman/default/dw04fcba55/pdfs/JBL%20LIVE%20670NC_Specsheet_EN.pdf", "JBL Live 670NC", "JBL Live670NC"),
+    overEar("JBL", "Tour One M3", 40.0, 70.0, "https://global.jbl.com/over-ear-headphones/TOUR-ONE-M3.html", "JBL Tour One M3", "JBL TourOneM3"),
+    earbuds("JBL", "Tour Pro 3", 8.0, 11.0, 44.0, "https://www.jbl.com/on/demandware.static/-/Sites-masterCatalog_Harman/default/dw678fb4b1/pdfs/JBL_Tour_Pro_3_Specsheet_EN.pdf", "JBL Tour Pro 3", "JBL TourPro3"),
+    earbuds("JBL", "Live Beam 3", 10.0, 12.0, 48.0, "https://www.jbl.com/on/demandware.static/-/Sites-masterCatalog_Harman/default/dw4af7596b/pdfs/JBL_Live_Beam_3_Specsheet_EN.pdf", "JBL Live Beam 3", "JBL LiveBeam3"),
+    earbuds("JBL", "Live Buds 3", 8.0, 10.0, 40.0, "https://support.jbl.com/on/demandware.static/-/Sites-masterCatalog_Harman/default/dwde73690f/pdfs/JBL_LIVE_BUDS_3_Specsheet_EN.pdf", "JBL Live Buds 3", "JBL LiveBuds3"),
+    earbuds("JBL", "Tune Beam 2", 10.0, 12.0, 48.0, "https://www.jbl.com/on/demandware.static/-/Sites-masterCatalog_Harman/default/dw77f114e0/pdfs/JBL_TUNE_BEAM_2_Specsheet_EN.pdf", "JBL Tune Beam 2", "JBL TuneBeam2"),
+    earbuds("JBL", "Tune Buds 2", 10.0, 12.0, 48.0, "https://www.jbl.com/TUNE-BUDS-2.html", "JBL Tune Buds 2", "JBL TuneBuds2"),
+    earbuds("JBL", "Wave Beam 2", 8.0, 10.0, 40.0, "https://global.jbl.com/wireless-earbuds/WAVE-BEAM-2.html", "JBL Wave Beam 2", "JBL WaveBeam2"),
+    earbuds("JBL", "Wave Buds 2", 8.0, 10.0, 40.0, "https://support.jbl.com/on/demandware.static/-/Sites-masterCatalog_Harman/default/dwd418faeb/pdfs/JBL_Wave_Buds_2_Specsheet_EN.pdf", "JBL Wave Buds 2", "JBL WaveBuds2"),
+    earbuds("JBL", "Vibe Beam 2", 8.0, 10.0, 40.0, "https://www.jbl.com/VIBE-BEAM-2.html", "JBL Vibe Beam 2", "JBL VibeBeam2"),
+    // Noise
+    earbuds("Noise", "Master Buds", null, 6.0, 44.0, "https://www.gonoise.com/a/h/noise-master-buds-truly-wireless-earbuds", "Noise Master Buds"),
+    earbuds("Noise", "Master Buds 2", null, null, 30.0, "https://us.gonoise.com/blogs/news/noise-master-buds-2-review", "Noise Master Buds 2"),
+    overEar("Noise", "Master Buds Max", 48.0, 60.0, "https://geardiary.com/2026/10/14/noise-master-buds-max-review/", "Noise Master Buds Max"),
+    earbuds("Noise", "Air Buds Pro 6", null, 7.0, 50.0, "https://gadgetsense.in/product/tws-earbuds/noise-air-buds-pro-6/", "Noise Air Buds Pro 6"),
+    earbuds("Noise", "Buds N1", null, 7.0, 40.0, "https://manuals.plus/noise/buds-n1-truly-wireless-earbuds-manual", "Noise Buds N1"),
+    earbuds("Noise", "Buds VS104", null, 6.0, 30.0, "https://www.gonoise.com/products/noise-buds-vs104-truly-wireless-bt-earbuds", "Noise Buds VS104"),
+    earbuds("Noise", "Buds VS104 Pro", null, 6.5, 40.0, "https://www.gonoise.com/products/noise-buds-vs104-pro-truly-wireless-earbuds", "Noise Buds VS104 Pro"),
+    earbuds("Noise", "Buds VS106", null, 8.0, 50.0, "https://www.gonoise.com/products/noise-buds-vs106-truly-wireless-earbuds", "Noise Buds VS106"),
+    earbuds("Noise", "Buds Trance", null, null, 45.0, "https://www.gonoise.com/collections/earbuds-under-2000", "Noise Buds Trance"),
+    overEar("Noise", "Airwave Max 5", null, 80.0, "https://www.fonearena.com/blog/444885/noise-airwave-max-5-price-features.html", "Noise Airwave Max 5"),
+    overEar("Noise", "Airwave Max 6", 80.0, 120.0, "https://www.gonoise.com/blogs/newsroom/noise-launches-airwave-max-6-headphones-with-bluetooth-6-0-and-marathon-battery-life", "Noise Airwave Max 6"),
+    // Boult
+    earbuds("Boult", "Z40", null, null, 60.0, "https://qboult.com/products/z40", "Boult Audio Z40", "Boult Z40"),
+    earbuds("Boult", "Z40 Pro", null, 8.0, 100.0, "https://www.flipkart.com/goboult-formerly-boult-z40-pro-100hr-4-mic-enc-scratch-proof-rubber-grip-5-3v-bluetooth/p/itm5bc315d59958c", "Boult Z40 Pro", "Boult Audio Z40 Pro"),
+    earbuds("Boult", "Z40 Ultra", null, null, 100.0, "https://www.fonearena.com/blog/416391/boult-z40-ultra-price-features.html", "Boult Z40 Ultra", "Boult Audio Z40 Ultra"),
+    earbuds("Boult", "W20", null, null, 32.0, "https://www.fonearena.com/blog/405234/boult-w20-price-features.html", "Boult W20", "Boult Audio W20"),
+    earbuds("Boult", "W40", null, null, 48.0, "https://www.fonearena.com/blog/402614/boult-crown-r-drift-2-w40-price-features.html", "Boult W40", "Boult Audio W40"),
+    earbuds("Boult", "Mustang Torq", null, null, 60.0, "https://www.flipkart.com/boult-mustang-bluetooth-headset/p/itmb4d8cc1f50213", "Mustang Torq"),
+    overEar("Boult", "Mustang Q", null, 70.0, "https://goboult.co.in/products/mustang-q", "Mustang Q"),
+    overEar("Boult", "Fluid X", null, 60.0, "https://manuals.plus/asin/B0F4XZKG9Q", "Boult Fluid X", "Boult Audio Fluid X"),
+    neckband("Boult", "Curve ANC", 30.0, 40.0, "https://www.fonearena.com/blog/387719/boult-audio-curve-anc-price-features.html", "Boult Curve ANC", "Boult Audio Curve ANC"),
+    // Skullcandy
+    overEar("Skullcandy", "Crusher ANC 2", 50.0, 60.0, "https://support.skullcandy.com/hc/en-us/articles/14125077268631-Crusher-ANC-2", "Crusher ANC 2"),
+    overEar("Skullcandy", "Aviator 900 ANC", 50.0, 60.0, "https://www.skullcandy.com/products/aviator-900-anc-headphones?variant=44557819215929", "Aviator 900", "Aviator 900 ANC"),
+    overEar("Skullcandy", "Hesh 540 ANC", 50.0, 65.0, "https://www.notebookcheck.net/New-Skullcandy-Hesh-540-ANC-headphones-deliver-3D-sound-and-65-hours-of-battery-life.1052973.0.html", "Hesh 540", "Hesh 540 ANC"),
+    overEar("Skullcandy", "Hesh ANC", null, 22.0, "https://www.techradar.com/news/skullcandy-hesh-anc-price-features-availability", "Hesh ANC"),
+    overEar("Skullcandy", "Crusher Evo", null, 40.0, "https://headphoneranker.com/compare/skullcandy-dime-3-vs-skullcandy-crusher-evo", "Crusher Evo"),
+    earbuds("Skullcandy", "Method 360 ANC", 9.0, 11.0, 40.0, "https://www.skullcandy.com/blogs/the-feed/sound-by-bose-method-360-540-anc", "Method 360", "Method 360 ANC"),
+    earbuds("Skullcandy", "Dime 3", null, 8.0, 20.0, "https://support.skullcandy.com/hc/en-us/articles/17629153827735-Dime-3", "Dime 3"),
+    // Mivi
+    earbuds("Mivi", "DuoPods K7", null, 10.0, 50.0, "https://www.mivi.in/products/duopods-k7-earbud", "Mivi DuoPods K7", "DuoPods K7"),
+    earbuds("Mivi", "DuoPods i7", null, null, 55.0, "https://www.mivi.in/products/duopods-i7-earbud", "Mivi DuoPods i7", "DuoPods i7"),
+    // pTron
+    earbuds("pTron", "Bassbuds Vista", null, 4.0, 12.0, "https://ptron.in/products/ptron-bassbuds-vista-true-wireless-bluetooth-5-1-headphones-with-free-5w-wireless-charger-deep-bass-ipx4-built-in-hd-mic-black", "pTron Bassbuds Vista", "Bassbuds Vista"),
+    earbuds("pTron", "Zenbuds Evo", null, null, 32.0, "https://www.amazon.in/pTron-Zenbuds-Playtime-Bluetooth-Headphones/dp/B0FRF3DM1Z", "pTron Zenbuds Evo", "Zenbuds Evo"),
+    neckband("pTron", "Tangent Urban", null, 60.0, "https://gizarena.com/ptron-tangent-urban-wireless-neckband-earphones-review/", "pTron Tangent Urban", "Tangent Urban"),
+    // OnePlus
+    earbuds("OnePlus", "Buds 4", 6.0, 11.0, 45.0, "https://www.oneplus.com/global/oneplus-buds-4", "OnePlus Buds 4"),
+    earbuds("OnePlus", "Buds 3", 6.5, 10.0, 44.0, "https://www.phonearena.com/reviews/oneplus-buds-3-review_id6157", "OnePlus Buds 3"),
+    earbuds("OnePlus", "Buds Pro 3", 6.0, 10.0, 43.0, "https://www.oneplus.com/global/oneplus-buds-pro-3", "OnePlus Buds Pro 3"),
+    earbuds("OnePlus", "Nord Buds 4 Pro", 7.0, 13.0, 54.0, "https://www.oneplus.in/oneplus-nord-buds-4-pro", "OnePlus Nord Buds 4 Pro"),
+    earbuds("OnePlus", "Nord Buds 4", 6.5, 13.0, 54.0, "https://www.gsmarena.com/oneplus_nord_buds_4_unveiled_with_up_to_54_hours_of_battery_life_anc-news-73445.php", "OnePlus Nord Buds 4"),
+    earbuds("OnePlus", "Nord Buds 3 Pro", 5.5, 12.0, 44.0, "https://www.oneplus.com/global/oneplus-nord-buds-3-pro", "OnePlus Nord Buds 3 Pro"),
+    earbuds("OnePlus", "Nord Buds 3", 8.0, 12.0, 43.0, "https://www.oneplus.in/oneplus-nord-buds-3", "OnePlus Nord Buds 3"),
+    earbuds("OnePlus", "Nord Buds 3r", null, 12.0, 54.0, "https://www.paiinternational.in/product-details/oneplus-nord-buds-3r-tws-earbuds-with-ai-call-nois", "OnePlus Nord Buds 3r"),
+    earbuds("OnePlus", "Nord Buds 2", 5.0, 7.0, 36.0, "https://m.gsmarena.com/oneplus_nord_buds_2_review-amp-58183.php", "OnePlus Nord Buds 2"),
+    earbuds("OnePlus", "Nord Buds 2r", null, 8.0, 38.0, "https://m.gsmarena.com/oneplus_nord_buds_2r_review-amp-59086.php", "OnePlus Nord Buds 2r"),
+    neckband("OnePlus", "Bullets Wireless Z3", null, 36.0, "https://m.gsmarena.com/oneplus_launches_bullets_wireless_z3_wireless_neckband_in_india-news-68334.php", "OnePlus Bullets Wireless Z3"),
+    neckband("OnePlus", "Bullets Wireless Z2", null, 30.0, "https://m.gsmarena.com/oneplus_bullets_wireless_z2_review-amp-53903.php", "OnePlus Bullets Wireless Z2"),
+    neckband("OnePlus", "Bullets Wireless Z2 ANC", 20.0, 28.0, "https://m.gsmarena.com/oneplus_bullets_wireless_z2_anc_review-amp-59926.php", "OnePlus Bullets Wireless Z2 ANC"),
+    // realme
+    earbuds("realme", "Buds Air 8 Pro", null, 12.0, 50.0, "https://www.digit.in/news/audio-video/realme-buds-air-8-pro-launches-in-india-with-55db-anc-and-up-to-50-hours-battery-life-price-and-availability.html", "realme Buds Air 8 Pro", "realme Buds Air8 Pro"),
+    earbuds("realme", "Buds Air 8", 8.0, 14.0, 58.0, "https://www.lowyat.net/2026/388609/realme-buds-t500-pro-buds-air-8-from-rm199/", "realme Buds Air 8", "realme Buds Air8"),
+    earbuds("realme", "Buds Air 7 Pro", 6.5, 12.0, 48.0, "https://www.croma.com/realme-buds-air-7-pro-tws-earbuds-with-active-noise-cancellation-ip55-water-dust-resistant-google-fast-pair-racing-green-/p/316007", "realme Buds Air 7 Pro", "realme Buds Air7 Pro"),
+    earbuds("realme", "Buds Air 7", 7.5, 13.0, 52.0, "https://www.notebookcheck.net/New-Realme-Buds-Air7-earphones-feature-ANC-52-hour-battery-LHDC-5-0-and-IP55-water-resistance.967372.0.html", "realme Buds Air 7", "realme Buds Air7"),
+    earbuds("realme", "Buds Air 6 Pro", 7.5, 10.0, 40.0, "https://c.realme.com/global/post-details/1831383828293312512", "realme Buds Air 6 Pro", "realme Buds Air6 Pro"),
+    earbuds("realme", "Buds Air 6", 6.0, null, 40.0, "https://m.gsmarena.com/realme_buds_air6_and_buds_air6_pro_announced-amp-62790.php", "realme Buds Air 6", "realme Buds Air6"),
+    earbuds("realme", "Buds Air 3S", null, 7.0, 30.0, "https://c.realme.com/in/post-details/1568801556084592640", "realme Buds Air 3S", "realme Buds Air3S"),
+    earbuds("realme", "Buds T500 Pro", 8.0, 13.5, 56.0, "https://www.lowyat.net/2026/388609/realme-buds-t500-pro-buds-air-8-from-rm199/", "realme Buds T500 Pro"),
+    earbuds("realme", "Buds T310", 6.0, 9.0, 40.0, "https://www.gadgetbytenepal.com/realme-buds-t310-price-nepal/", "realme Buds T310"),
+    earbuds("realme", "Buds T300", 6.0, 8.0, 40.0, "https://www.gizmochina.com/2023/09/06/realme-buds-t300-india-launch/", "realme Buds T300"),
+    earbuds("realme", "Buds T200", 8.0, 10.0, 50.0, "https://www.fonearena.com/blog/460076/realme-buds-t200-price-india-features.html", "realme Buds T200"),
+    neckband("realme", "Buds Wireless 5 ANC", 20.0, 38.0, "https://c.realme.com/in/post-details/1888195498326691840", "realme Buds Wireless 5 ANC"),
+    neckband("realme", "Buds Wireless 3", null, 40.0, "https://www.smartprix.com/mobile_headphones/realme-buds-wireless-3-ppd1xo0h5rhs", "realme Buds Wireless 3"),
+    neckband("realme", "Buds Wireless 3 Neo", null, 32.0, "https://www.gizmochina.com/2024/05/17/realme-buds-wireless-3-neo-launched-india/", "realme Buds Wireless 3 Neo"),
+    // OPPO
+    earbuds("OPPO", "Enco X3s", 6.0, 11.0, 45.0, "https://www.oppo.com/en/accessories/enco-x3s/", "OPPO Enco X3s"),
+    earbuds("OPPO", "Enco Air5 Pro", 7.0, 13.0, 54.0, "https://www.digit.in/news/audio-video/oppo-enco-air-5-pro-launches-in-india-with-55db-anc-and-up-to-54-hour-battery-life-price-and-availability.html", "OPPO Enco Air5 Pro", "OPPO Enco Air 5 Pro"),
+    earbuds("OPPO", "Enco Air4 Pro", 5.5, 12.0, 44.0, "https://earbudsarena.com/oppo-enco-air4-pro-review/", "OPPO Enco Air4 Pro", "OPPO Enco Air 4 Pro"),
+    earbuds("OPPO", "Enco Buds3 Pro+", 8.0, 12.0, 43.0, "https://www.digit.in/news/audio-video/oppo-enco-buds-3-pro-plus-launched-india.html", "OPPO Enco Buds3 Pro+"),
+    earbuds("OPPO", "Enco Buds3 Pro", null, 12.0, 54.0, "https://www.oppo.com/sg/accessories/enco-buds3-pro/specs/", "OPPO Enco Buds3 Pro"),
+    earbuds("OPPO", "Enco Buds2", null, 7.0, 28.0, "https://www.oppo.com/en/accessories/oppo-enco-buds2/specs/", "OPPO Enco Buds2"),
+    // Xiaomi
+    earbuds("Xiaomi", "Redmi Buds 8 Pro", null, 8.0, 33.0, "https://mightygadget.com/redmi-buds-8-pro-review/", "Redmi Buds 8 Pro"),
+    earbuds("Xiaomi", "Redmi Buds 8", null, 11.0, 44.0, "https://techtiper.com/redmi-buds-8-review-what-xiaomi-offers-in-headphones-for-under-50/", "Redmi Buds 8"),
+    earbuds("Xiaomi", "Redmi Buds 8 Lite", null, 8.0, 36.0, "https://www.mi.com/global/product/redmi-buds-8-lite/", "Redmi Buds 8 Lite"),
+    earbuds("Xiaomi", "Redmi Buds 6 Pro", null, 9.5, 36.0, "https://www.mi.com/global/product/redmi-buds-6-pro/", "Redmi Buds 6 Pro"),
+    earbuds("Xiaomi", "Redmi Buds 6", 6.5, 10.0, 42.0, "https://www.mi.com/in/product/redmi-buds-6/", "Redmi Buds 6"),
+    earbuds("Xiaomi", "Redmi Buds 6 Lite", null, 7.0, 38.0, "https://www.mi.com/global/product/redmi-buds-6-lite/", "Redmi Buds 6 Lite"),
+    earbuds("Xiaomi", "Redmi Buds 6 Active", null, 6.0, 30.0, "https://www.mi.com/global/product/redmi-buds-6-active/specs/", "Redmi Buds 6 Active"),
+    earbuds("Xiaomi", "Redmi Buds 5 Pro", null, 10.0, 38.0, "https://gearinhere.com/reviews/redmi-buds-5-pro", "Redmi Buds 5 Pro"),
+    earbuds("Xiaomi", "Redmi Buds 5", 8.0, 10.0, 38.0, "https://www.smartprix.com/mobile_headphones/xiaomi_redmi_buds_5c_true_wire_vs_xiaomi_redmi_buds_5_true_wirel-cpd15ato5nxv_pd12ppc0m52.php", "Redmi Buds 5"),
+    earbuds("Xiaomi", "Redmi Buds 5C", 5.0, 7.0, 36.0, "https://www.mi.com/in/product/redmi-buds-5c/faq/", "Redmi Buds 5C"),
+    earbuds("Xiaomi", "Xiaomi Buds 5 Pro", null, 8.0, 40.0, "https://www.gsmarena.com/xiaomi_buds_5_pro_review_-news-66865.php", "Xiaomi Buds 5 Pro"),
+    earbuds("Xiaomi", "Xiaomi Buds 5", 3.5, 6.5, 39.0, "https://www.fonearena.com/blog/429731/xiaomi-buds-5-price-features.html", "Xiaomi Buds 5"),
+    // vivo
+    earbuds("vivo", "TWS 3e", 8.5, 10.5, 42.0, "https://www.gsmarena.com/vivo_tws_3e_announced_with_30db_anc_low_price-news-64027.php", "vivo TWS 3e"),
+    earbuds("vivo", "Buds", null, 12.0, 50.0, "https://www.smartprix.com/bytes/vivo-buds-launched-in-india-at-%E2%82%B91999-with-50-hour-battery-and-spatial-audio/", "vivo Buds"),
+    // iQOO
+    earbuds("iQOO", "TWS 1e", 8.5, 10.5, 42.0, "https://www.iqoo.com/my/products/tws-1e", "iQOO TWS 1e"),
+    earbuds("iQOO", "Buds", null, 12.0, 50.0, "https://www.fonearena.com/blog/490176/iqoo-buds-review.html", "iQOO Buds"),
+    // Huawei
+    earbuds("Huawei", "FreeBuds Pro 5", 6.0, 9.0, 38.0, "https://recordingnow.com/blog/huawei-freebuds-pro-5-review/", "HUAWEI FreeBuds Pro 5"),
+    earbuds("Huawei", "FreeBuds Pro 4", 5.0, 7.0, 33.0, "https://www.androidauthority.com/huawei-freebuds-pro-4-review-3516701/", "HUAWEI FreeBuds Pro 4"),
+    earbuds("Huawei", "FreeBuds 7i", 5.0, 8.0, 35.0, "https://mychooz.com/en/news/huawei-freebuds-7i-143460", "HUAWEI FreeBuds 7i"),
+    earbuds("Huawei", "FreeBuds 6i", 5.0, 8.0, 35.0, "https://consumer.huawei.com/en/headphones/freebuds6i/specs/", "HUAWEI FreeBuds 6i"),
+    earbuds("Huawei", "FreeBuds SE 3", null, 9.0, 42.0, "https://consumer.huawei.com/en/headphones/freebuds-se-3/specs/", "HUAWEI FreeBuds SE 3"),
+    // Honor
+    earbuds("Honor", "CHOICE Earbuds X5 Pro", null, 9.0, 40.0, "https://www.honor.com/za/honor-choice/honor-choice-earbuds-x5-pro/", "HONOR CHOICE Earbuds X5 Pro"),
+    earbuds("Honor", "CHOICE Earbuds X7 Lite", null, 7.0, 38.0, "https://www.honor.com/global/honor-choice/earbuds-x7-lite/", "HONOR CHOICE Earbuds X7 Lite"),
+    // Soundcore
+    earbuds("Soundcore", "Liberty 5 Pro", 6.5, 12.0, 50.0, "https://www.soundguys.com/anker-soundcore-liberty-5-pro-vs-liberty-4-pro-158166/", "soundcore Liberty 5 Pro"),
+    earbuds("Soundcore", "Liberty 5", 8.0, 12.0, 48.0, "https://sefpjournal.com/en/soundcore-liberty-5-vs-liberty-4-nc/", "soundcore Liberty 5"),
+    earbuds("Soundcore", "Liberty 4 Pro", 7.5, 10.0, 40.0, "https://www.bhphotovideo.com/c/compare/Soundcore+by+Anker_Liberty+4+Pro_vs_Soundcore+by+Anker_Liberty+5+Pro/BHitems/1863115-REG_1958632-REG", "soundcore Liberty 4 Pro"),
+    earbuds("Soundcore", "Liberty 4 NC", 8.0, 10.0, 50.0, "https://sefpjournal.com/en/soundcore-liberty-5-vs-liberty-4-nc/", "soundcore Liberty 4 NC"),
+    earbuds("Soundcore", "P40i", 10.0, 12.0, 60.0, "https://www.soundcore.com/products/p40i-a3955011", "soundcore P40i"),
+    earbuds("Soundcore", "R50i NC", 7.0, 10.0, 45.0, "https://audiopick.in/reviews/soundcore-r50i-nc-review/", "soundcore R50i NC"),
+    earbuds("Soundcore", "R50i", null, 10.0, 30.0, "https://soundcore.ph/products/soundcore-r50i", "soundcore R50i"),
+    overEar("Soundcore", "Space 2", 50.0, 70.0, "https://www.soundcore.com/blogs/headphones/space-one-vs-space-one-pro-vs-space-2", "soundcore Space 2"),
+    overEar("Soundcore", "Space One Pro", 40.0, 60.0, "https://www.soundcore.com/blogs/headphones/space-one-vs-space-one-pro-vs-space-2", "soundcore Space One Pro"),
+    overEar("Soundcore", "Space One", 40.0, 55.0, "https://www.soundcore.com/products/space-one-a3035011", "soundcore Space One"),
+    overEar("Soundcore", "Q20i", 40.0, 60.0, "https://www.soundcore.com/products/q20i-a3004z31", "soundcore Q20i"),
+    // Audio-Technica
+    overEar("Audio-Technica", "ATH-M50xBT2", null, 50.0, "https://www.audio-technica.com/en-us/ath-m50xbt2", "ATH-M50xBT2"),
+    overEar("Audio-Technica", "ATH-M20xBT", null, 60.0, "https://www.audio-technica.com/en-us/ath-m20xbt", "ATH-M20xBT"),
+    overEar("Audio-Technica", "ATH-S220BT", null, 60.0, "https://www.audio-technica.com/en-eu/ath-s220bt", "ATH-S220BT"),
+    overEar("Audio-Technica", "ATH-S300BT", 60.0, 90.0, "https://www.audio-technica.com/en-us/ath-s300bt", "ATH-S300BT"),
+    earbuds("Audio-Technica", "ATH-CKS50TW2", 15.0, 25.0, 65.0, "https://www.soundguys.com/audio-technicas-new-earbuds-boast-marathon-65-hour-battery-life-130426/", "ATH-CKS50TW2"),
+    earbuds("Audio-Technica", "ATH-TWX9MK2", 6.0, 6.5, 20.0, "https://www.audio-technica.com.hk/index.php?op=productdetails&pid=1529&cid=30&sid=50&lang=eng", "ATH-TWX9MK2"),
+    // EarFun
+    earbuds("EarFun", "Air Pro 4+", 8.0, 12.0, 54.0, "https://sefpjournal.com/en/earfun-air-pro-4-vs-4-plus/", "EarFun Air Pro 4+"),
+    earbuds("EarFun", "Air Pro 4", 7.5, 11.0, 52.0, "https://sefpjournal.com/en/earfun-air-pro-4-vs-4-plus/", "EarFun Air Pro 4"),
+    earbuds("EarFun", "Free Pro 3", 6.0, 7.5, 33.0, "https://www.cnn.com/cnn-underscored/electronics/earfun-air-pro-4-vs-earfun-free-pro-3", "EarFun Free Pro 3"),
+    earbuds("EarFun", "Air 2 NC", 6.0, 9.0, 40.0, "https://www.tomsguide.com/audio/earbuds/earfun-air-pro-4-vs-earfun-air-2-nc", "EarFun Air 2 NC"),
+    overEar("EarFun", "Wave Pro", 55.0, 80.0, "https://headphonesaddict.com/earfun-wave-pro-review/", "EarFun Wave Pro"),
+    overEar("EarFun", "Tune Pro", 80.0, 120.0, "https://www.tomsguide.com/audio/headphones/earfun-tune-pro-review", "EarFun Tune Pro"),
+)
