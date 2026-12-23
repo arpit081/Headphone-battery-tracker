@@ -41,13 +41,13 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        AppVisibility.set(true)
+        AppVisibility.onStart()
     }
 
     override fun onStop() {
-        AppVisibility.set(false)
+        AppVisibility.onStop()
         // With background tracking off, nothing needs the headphone control channel while the app is hidden.
-        if (!TrackingPreferences(this).trackingEnabled) LinkManager.closeAll()
+        if (!AppVisibility.visible.value && !TrackingPreferences(this).trackingEnabled) LinkManager.closeAll()
         super.onStop()
     }
 

@@ -53,5 +53,10 @@ QC Ultra 2 only; everything else is expected to work and needs a real device.
 `opo/OpoLink.kt`. Frame `AA <LEB128 length> 00 00 <cmd LE16> <seq> <payload len LE16> <payload>`, replies = cmd | 0x8000,
 pushes = 0x0204 with a type byte (1 battery, 3 noise control). Start: subscribe `0205 [09 01 02 03 05 06]`, firmware `0105`,
 battery `0106`, noise control `010C [01 01]`. Battery payload `[status, count, (slot, level|charging<<7)…]` (1 L, 2 R, 3 case).
-Noise-control value: 0x01 off, 0x02 transparency, 0x04/0x08/0x10/0x20 = ANC mild/deep/moderate/adaptive.
+Noise-control value depends on the model (`opo/OpoModeCodes.kt`):
+- realme: 0x01 off, 0x02 transparency, 0x04/0x08/0x10/0x20 = ANC mild/deep/moderate/adaptive.
+- Most OnePlus / OPPO: 0x01 off, 0x02 ANC at the last strength (write only), 0x04 transparency, 0x10/0x20/0x40/0x80 = ANC deep/moderate/mild/adaptive. Confirmed on a Nord Buds 3 Pro, except the feel of each strength.
+- Simple models (Nord Buds 2 / 3, Enco Free2 …): 0x01 ANC, 0x02 off, 0x04 transparency.
+
+A set with no bud worn is refused (status 0x0E) or accepted without effect.
 The realme Buds Air 3S is the first test device for this protocol.

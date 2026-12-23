@@ -5,9 +5,13 @@ import com.arpit.headphonebatterytracker.headphones.HeadphoneMonitor
 import com.arpit.headphonebatterytracker.headphones.LiveReadings
 import com.arpit.headphonebatterytracker.headphones.TrackingMode
 import com.arpit.headphonebatterytracker.link.LinkState
+import com.arpit.headphonebatterytracker.link.NcMode
+import com.arpit.headphonebatterytracker.opo.OpoLink
+import com.arpit.headphonebatterytracker.opo.OpoModeCodes
 import com.arpit.headphonebatterytracker.sony.SonyFrame
 import com.arpit.headphonebatterytracker.tracking.HealthCalculator
 import com.arpit.headphonebatterytracker.tracking.Sample
+import com.arpit.headphonebatterytracker.ui.AppVisibility
 import com.arpit.headphonebatterytracker.ui.home.parseHours
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -130,5 +134,32 @@ class TrackingLogicTest {
         val mine = HeadphoneCatalog.unknown("X").withUserClaim(mapOf(TrackingMode.ANC to 6.0))
         assertEquals(TrackingMode.ANC, HealthCalculator.referenceMode(mine))
         assertEquals(mapOf(TrackingMode.ANC to 6.0), mine.claimedHours)
+    }
+
+    @Test
+    fun noiseModeCodesDependOnTheModel() {
+        val nord = OpoModeCodes.forName("OnePlus Nord Buds 3 Pro") // replies seen on the real buds
+        assertEquals(NcMode.AMBIENT to null, nord.decode(0x04))
+        assertEquals(NcMode.NOISE_CANCELLING to OpoLink.ANC_DEEP, nord.decode(0x10))
+        assertNull(nord.decode(0x00))
+        val realme = OpoModeCodes.forName("realme Buds Air 3S")
+        assertEquals(NcMode.AMBIENT to null, realme.decode(0x02))
+        assertEquals(NcMode.NOISE_CANCELLING to OpoLink.ANC_MILD, realme.decode(0x04))
+        assertEquals(OpoModeCodes.SIMPLE, OpoModeCodes.forName("OnePlus Nord Buds 3"))
+        for (codes in OpoModeCodes.entries) {
+            assertEquals(NcMode.OFF, codes.decode(codes.encode(NcMode.OFF, null))?.first)
+            assertEquals(NcMode.AMBIENT, codes.decode(codes.encode(NcMode.AMBIENT, null))?.first)
+            assertEquals(NcMode.NOISE_CANCELLING, codes.decode(codes.encode(NcMode.NOISE_CANCELLING, null))?.first)
+        }
+    }
+
+    @Test
+    fun appStaysVisibleWhenItsActivityIsReplaced() {
+        AppVisibility.onStart()
+        AppVisibility.onStart() // the new activity
+        AppVisibility.onStop() // the old one
+        assertEquals(true, AppVisibility.visible.value)
+        AppVisibility.onStop()
+        assertEquals(false, AppVisibility.visible.value)
     }
 }

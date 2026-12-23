@@ -224,3 +224,11 @@
 - Added `.github/workflows/build.yml` (tests, lint and debug build on every push), a headphone report form, and `.gitattributes`.
 - `.gitignore`: IDE settings and the Sony product photo are no longer published. Without the photo, the app shows its own drawing.
 - Added the MIT `LICENSE`.
+
+## Noise modes fixed on OnePlus / OPPO earbuds (2026-12-24)
+- Added `opo/OpoModeCodes.kt`: the noise-mode codes differ per model. On most OnePlus / OPPO earbuds the ANC and Ambient buttons were swapped and Ambient was read as ANC. Found on a real Nord Buds 3 Pro.
+- `opo/OpoLink.kt`: uses the model's codes, reads two-byte codes, and no longer writes the names of the owner's other devices to the link log.
+- `ui/home/HomeScreen.kt`: says that the earbuds should be worn before changing modes; ANC strengths are hidden on models without them.
+- `ui/AppVisibility.kt`, `MainActivity.kt`, `link/LinkManager.kt`: when Android replaces the app's screen, the live link is no longer closed while it's needed, which left it on "waiting for reply".
+- `ui/home/HomeScreen.kt`: the ANC strength buttons wrap onto a second line instead of squashing "Adaptive".
+- Tested on a phone with a Nord Buds 3 Pro: every mode and strength matches what the earbuds report.

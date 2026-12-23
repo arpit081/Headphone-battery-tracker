@@ -33,7 +33,7 @@ data class LinkState(
     val ncMode: NcMode? = null,
     /** Ambient sound level (Sony's 0–20 scale), when reported. */
     val ambientLevel: Int? = null,
-    /** realme / OPPO / OnePlus: ANC strength code while in ANC (0x04 mild, 0x10 moderate, 0x08 deep, 0x20 adaptive). */
+    /** realme / OPPO / OnePlus: ANC strength while in ANC (`OpoLink.ANC_*`); null if the model has no strengths. */
     val ancStrength: Int? = null,
     /** True once the link can change the mode (so the UI shows controls). */
     val canSetMode: Boolean = false,

@@ -611,6 +611,14 @@ private fun ControlsPanel(hp: Headphone, link: LinkState) {
             }
         }
 
+        if (kind == LinkKind.OPO) {
+            Text(
+                "Put the earbuds in your ears first; they may ignore mode changes otherwise.",
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
         when {
             kind == LinkKind.SONY && current == NcMode.AMBIENT -> {
                 Text("Ambient sound level: ${ambient.roundToInt()} / 20", fontSize = 13.sp)
@@ -627,9 +635,9 @@ private fun ControlsPanel(hp: Headphone, link: LinkState) {
                 fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            kind == LinkKind.OPO && current == NcMode.NOISE_CANCELLING -> {
+            kind == LinkKind.OPO && link.ancStrength != null -> {
                 Text("ANC strength", fontSize = 13.sp)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     val strengths = listOf(
                         com.arpit.headphonebatterytracker.opo.OpoLink.ANC_MILD to "Mild",
                         com.arpit.headphonebatterytracker.opo.OpoLink.ANC_MODERATE to "Moderate",

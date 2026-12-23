@@ -13,8 +13,17 @@ object AppVisibility {
     private val _visible = MutableStateFlow(false)
     val visible: StateFlow<Boolean> = _visible.asStateFlow()
 
-    fun set(visible: Boolean) {
-        _visible.value = visible
+    /** Counted, because when Android replaces the activity the new one starts before the old one stops. */
+    private var started = 0
+
+    fun onStart() {
+        started++
+        _visible.value = true
+    }
+
+    fun onStop() {
+        started--
+        _visible.value = started > 0
     }
 
     /** Suspends until the app is visible again (returns immediately if it already is). */

@@ -27,7 +27,7 @@ import java.util.concurrent.TimeUnit
  * Frame: `AA <length, LEB128> 00 00 <command LE16> <seq> <payload length LE16> <payload>`; replies set
  * bit 15 of the command; pushed updates arrive as command 0x0204 with a type byte first.
  * Battery: 0x0106 → [status, count, (slot, level | charging<<7)…], slot 1 = left, 2 = right, 3 = case.
- * Noise control: 0x010C [01 01] → [status, 01, (01), value]: 0x01 off, 0x02 transparency, else an ANC level.
+ * Noise control: 0x010C [01 01] → [status, 01, (01), value]; the value codes depend on the model, see [OpoModeCodes].
  */
 @SuppressLint("MissingPermission") // Only started after BLUETOOTH_CONNECT is granted.
 internal class OpoLink(
@@ -50,6 +50,7 @@ internal class OpoLink(
     private var seq = 0
     @Volatile private var ready = false
     @Volatile private var ncAnswered = false
+    @Volatile private var codes = OpoModeCodes.REALME
 
     override fun run() {
         updateState {
@@ -65,6 +66,8 @@ internal class OpoLink(
             fail("Bluetooth device not found")
             return
         }
+        codes = OpoModeCodes.forName(device.name)
+        log("Mode codes: ${codes.name.lowercase()}")
         val s = open(device)
         if (s == null) {
             fail("Could not open the control channel. If realme Link / HeyMelody is open, close it and try again.")
@@ -133,15 +136,12 @@ internal class OpoLink(
 
     override fun requestStatus() = requestStatus(force = false)
 
-    /** 0x0404 [01 01 value]: 0x01 off, 0x02 transparency, or an ANC strength code (mild/moderate/deep/adaptive). */
+    /** 0x0404 [01 01 value]; [level] is one of [ANC_STRENGTHS]. */
     override fun setNoiseControl(mode: NcMode, level: Int?) {
         if (!canSetMode) return
-        val value = when (mode) {
-            NcMode.OFF -> 0x01
-            NcMode.AMBIENT -> 0x02
-            NcMode.NOISE_CANCELLING -> level?.takeIf { it in ANC_STRENGTHS } ?: lastAncStrength ?: ANC_DEEP
-        }
-        if (mode == NcMode.NOISE_CANCELLING) lastAncStrength = value
+        val strength = level?.takeIf { it in ANC_STRENGTHS } ?: lastAncStrength
+        if (mode == NcMode.NOISE_CANCELLING) lastAncStrength = strength
+        val value = codes.encode(mode, strength)
         log("Set mode ${mode.name.lowercase()} (${String.format("%02x", value)})")
         send(CMD_NC_SET, byteArrayOf(0x01, 0x01, value.toByte()))
         schedule(SET_CONFIRM_MS) { if (!closed) send(CMD_NC, byteArrayOf(0x01, 0x01)) }
@@ -221,7 +221,9 @@ internal class OpoLink(
             }
             val command = (body[2].toInt() and 0xFF) or ((body[3].toInt() and 0xFF) shl 8)
             val payload = body.copyOfRange(7, body.size) // frame length is authoritative, not the payload field
-            log("RX ${String.format("%04x", command)} ${payload.toHex()}")
+            // Push 0x06 lists the names and addresses of the owner's other devices; users share this log.
+            val private = command == CMD_PUSH && payload.firstOrNull()?.toInt() == 0x06
+            log("RX ${String.format("%04x", command)} ${if (private) "06 (other devices, hidden)" else payload.toHex()}")
             try {
                 handle(command, payload)
             } catch (e: Exception) {
@@ -265,22 +267,29 @@ internal class OpoLink(
         updateState { it.copy(left = left ?: it.left, right = right ?: it.right, case = case ?: it.case) }
     }
 
-    /** [status/type, 0x01, (0x01), value]: 0x01 = off, 0x02 = transparency, anything else = an ANC level. */
+    /** [status/type, 0x01, (0x01), value], where the value is one byte or, on newer models, two (little-endian). */
     private fun parseNoiseControl(p: ByteArray) {
         if (p.size < 3 || p[1].toInt() != 0x01) return
         markReady()
         ncAnswered = true
-        val value = p.last().toInt() and 0xFF
-        val mode = when (value) {
-            0x01 -> NcMode.OFF
-            0x02 -> NcMode.AMBIENT
-            else -> NcMode.NOISE_CANCELLING
+        val value = if (p.size == 5) {
+            (p[3].toInt() and 0xFF) or ((p[4].toInt() and 0xFF) shl 8)
+        } else {
+            p.last().toInt() and 0xFF
         }
-        if (mode == NcMode.NOISE_CANCELLING) lastAncStrength = value
+        val decoded = codes.decode(value)
+        if (decoded == null) {
+            log("Unknown noise mode code ${String.format("%02x", value)}")
+            updateState { it.copy(ncMode = null, ancStrength = null, modeUnreadable = true, hasNoiseControl = true, canSetMode = true) }
+            return
+        }
+        val (mode, strength) = decoded
+        if (strength != null) lastAncStrength = strength
         updateState {
             it.copy(
                 ncMode = mode,
-                ancStrength = if (mode == NcMode.NOISE_CANCELLING) value else null,
+                ancStrength = strength,
+                modeUnreadable = false,
                 hasNoiseControl = true,
                 canSetMode = true,
                 message = "Live from earbuds",

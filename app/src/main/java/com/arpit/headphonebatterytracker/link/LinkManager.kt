@@ -103,11 +103,16 @@ object LinkManager {
     fun keepOnly(connectedAddresses: Set<String>) {
         val gone = links.keys.filter { it !in connectedAddresses }
         for (address in gone) {
-            links.remove(address)?.close()
+            close(address)
             lastFailureAt.remove(address)
             failures.remove(address)
         }
         if (gone.isNotEmpty()) _states.update { map -> map - gone.toSet() }
+    }
+
+    private fun close(address: String) {
+        links.remove(address)?.close()
+        generations[address] = (generations[address] ?: 0) + 1 // ignore updates from a link that is still connecting
     }
 
     /** Closes every link (used when neither the screen nor background tracking needs them). */
@@ -115,8 +120,7 @@ object LinkManager {
     fun closeAll() {
         if (links.isEmpty()) return
         appendLog("Closing links: nothing is using them")
-        links.values.forEach { it.close() }
-        links.clear()
+        links.keys.toList().forEach(::close)
         _states.value = emptyMap()
     }
 

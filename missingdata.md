@@ -36,6 +36,7 @@ WI-1000XM2, WI-C600N, WF-1000X. Add an entry with claims when a user connects on
 - **Mode mapping unverified:** QC45 / NC 700 / QC Headphones may answer AudioModes [31.3] or only the CNC slider [1.5]; the first real Bose log will show which.
 
 ## realme / OPPO / OnePlus
+- **Noise-mode codes:** the realme and simple tables in `opo/OpoModeCodes.kt` come from public projects and need a real device; Nord Buds 2r / 3r and Enco Buds3 Pro are assumed to have no noise control.
 - **Protocol facts to confirm on a real device:** that the Air 3S advertises the 079a service (else channel 15), and the noise-control reply layout on models with adaptive ANC.
 
 ## Noise-control writes
