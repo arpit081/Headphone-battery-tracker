@@ -7,4 +7,6 @@
     <color name="teal_700">#FF018786</color>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+    <!-- Shown while the app opens; same as SlateBgLight / SlateBgDark in ui/theme/Color.kt -->
+    <color name="window_background">#FFF2F4F7</color>
 </resources>

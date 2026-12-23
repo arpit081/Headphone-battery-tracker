@@ -232,3 +232,10 @@
 - `ui/AppVisibility.kt`, `MainActivity.kt`, `link/LinkManager.kt`: when Android replaces the app's screen, the live link is no longer closed while it's needed, which left it on "waiting for reply".
 - `ui/home/HomeScreen.kt`: the ANC strength buttons wrap onto a second line instead of squashing "Adaptive".
 - Tested on a phone with a Nord Buds 3 Pro: every mode and strength matches what the earbuds report.
+
+## New app icon (2026-12-24)
+- `res/drawable/ic_launcher_foreground.xml`, `ic_launcher_background.xml`: headphones whose headband is a battery meter, on the app's blue, replacing Android Studio's default robot. Also works as a themed icon.
+- Removed the default robot `.webp` icons; Android 12+ always uses the vector version.
+
+## No white flash when opening in dark mode (2026-12-24)
+- `res/values/themes.xml`, `colors.xml`, `values-night/colors.xml`: the opening screen uses the app background colour for light and dark mode.
